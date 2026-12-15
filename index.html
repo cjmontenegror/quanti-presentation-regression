@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Regression for Humans</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#2E2A3B; --cream:#FFFDF8;
+    --c1:#EF6F5E; --c2:#2A9D8F; --c3:#E09F2F; --c4:#8E7CC3; --c5:#3A6EA5;
+  }
+  html,body{margin:0;height:100%;background:#1f1c29;overflow:hidden;}
+  body{font-family:Nunito,system-ui,sans-serif;color:var(--ink);}
+  #stage{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;overflow:hidden;background:#F7EAD7;}
+  #world{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;}
+  #scene{position:absolute;left:0;top:0;width:1600px;height:900px;}
+
+  /* ---------- tidy-up animations ---------- */
+  #scene .mv{transition:transform 1.4s cubic-bezier(.6,0,.25,1), opacity .9s ease;}
+  #scene .fade{transition:opacity .9s ease;}
+  .tidyOnly{opacity:0;}
+
+  /* 01 papers into the tray */
+  .p1{transform:translate(410px,520px) rotate(-25deg)}
+  .p2{transform:translate(472px,503px) rotate(18deg)}
+  .p3{transform:translate(440px,488px) rotate(-8deg)}
+  .p4{transform:translate(503px,533px) rotate(34deg)}
+  .p5{transform:translate(382px,545px) rotate(-40deg)}
+  .p6{transform:translate(380px,858px) rotate(-12deg) scale(1,.5)}
+  .p7{transform:translate(560px,868px) rotate(14deg) scale(1,.5)}
+  .p8{transform:translate(690px,850px) rotate(-4deg) scale(1,.5)}
+  .done1 .p1{transform:translate(445px,560px)}
+  .done1 .p2{transform:translate(445px,556px)}
+  .done1 .p3{transform:translate(445px,552px)}
+  .done1 .p4{transform:translate(445px,548px)}
+  .done1 .p5{transform:translate(445px,544px)}
+  .done1 .p6{transform:translate(445px,540px)}
+  .done1 .p7{transform:translate(445px,536px)}
+  .done1 .p8{transform:translate(445px,532px)}
+
+  /* 02 sticky notes on the monitor */
+  .n1{transform:translate(782px,404px) rotate(-16deg)}
+  .n2{transform:translate(1040px,430px) rotate(13deg)}
+  .n3{transform:translate(1046px,535px) rotate(-9deg)}
+  .n4{transform:translate(806px,548px) rotate(20deg)}
+  .done2 .n1{transform:translate(742px,478px)}
+  .done2 .n2{transform:translate(742px,516px)}
+  .done2 .n3{transform:translate(742px,440px)}
+  .done2 .n4{transform:translate(742px,402px)}
+  .done2 .alerts{opacity:0}
+
+  /* 03 profile cards on the corkboard */
+  .k1{transform:translate(1112px,165px) rotate(-12deg)}
+  .k2{transform:translate(1262px,152px) rotate(8deg)}
+  .k3{transform:translate(1428px,205px) rotate(-6deg)}
+  .k4{transform:translate(1150px,318px) rotate(11deg)}
+  .k5{transform:translate(1302px,282px) rotate(-15deg)}
+  .k6{transform:translate(1440px,335px) rotate(5deg)}
+  .done3 .k1{transform:translate(1180px,165px)}
+  .done3 .k2{transform:translate(1360px,165px)}
+  .done3 .k3{transform:translate(1180px,250px)}
+  .done3 .k4{transform:translate(1360px,250px)}
+  .done3 .k5{transform:translate(1180px,335px)}
+  .done3 .k6{transform:translate(1360px,335px)}
+  .done3 .strings{opacity:0}
+
+  /* 04 test tubes */
+  .t1{transform:translate(1200px,530px) rotate(-9deg)}
+  .t2{transform:translate(1250px,524px) rotate(18deg)}
+  .t3{transform:translate(1290px,530px)}
+  .t4{transform:translate(1343px,534px) rotate(-22deg)}
+  .t5{transform:translate(1462px,580px) rotate(96deg)}
+  .done4 .t1{transform:translate(1200px,530px)}
+  .done4 .t2{transform:translate(1245px,530px)}
+  .done4 .t3{transform:translate(1290px,530px)}
+  .done4 .t4{transform:translate(1335px,530px)}
+  .done4 .t5{transform:translate(1380px,530px)}
+  .done4 .puddle{opacity:0}
+
+  /* 05 whiteboard + crumpled balls */
+  .b1{transform:translate(1210px,852px)}
+  .b2{transform:translate(1430px,858px)}
+  .b3{transform:translate(1160px,846px) rotate(40deg)}
+  .done5 .b1{transform:translate(1328px,772px) scale(.8)}
+  .done5 .b2{transform:translate(1352px,770px) scale(.8)}
+  .done5 .b3{transform:translate(1340px,762px) scale(.8)}
+  .done5 .scribbles{opacity:0}
+  .done5 .tidyOnly{opacity:1}
+
+  /* ---------- frames (slides living inside the office) ---------- */
+  .frame{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;box-sizing:border-box;
+    padding:84px 110px;background:var(--cream);border-radius:6px;overflow:hidden;opacity:0;pointer-events:none;
+    display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+    transition:opacity .4s ease;}
+  .frame.on{opacity:1;transition:opacity .5s ease .55s;}
+  .frame[data-ch="1"]{--c:var(--c1)} .frame[data-ch="2"]{--c:var(--c2)}
+  .frame[data-ch="3"]{--c:var(--c3)} .frame[data-ch="4"]{--c:var(--c4)}
+  .frame[data-ch="0"],.frame[data-ch="5"]{--c:var(--c5)}
+  .frame::before{content:"";position:absolute;left:0;top:0;bottom:0;width:22px;background:var(--c);}
+  .chip{display:inline-block;font:600 26px/1 Fredoka,sans-serif;letter-spacing:.08em;padding:12px 24px;border-radius:999px;background:var(--c);color:#fff;}
+  .frame h2{font:600 76px/1.06 Fredoka,sans-serif;margin:30px 0 30px;max-width:1300px;}
+  .frame p{font-size:34px;line-height:1.4;margin:0 0 18px;max-width:1300px;}
+  .todo{align-self:stretch;border:4px dashed #d6ccbc;border-radius:24px;padding:30px 40px;font-size:29px;line-height:1.45;color:#8d8475;max-width:1300px;}
+  .todo b{color:var(--c);font-weight:800;}
+  .todo .tag{display:inline-block;font:600 20px/1 Fredoka;letter-spacing:.1em;color:#fff;background:#b9ad9a;padding:8px 14px;border-radius:8px;margin-bottom:16px;}
+  .cite{position:absolute;left:110px;right:110px;bottom:46px;font-size:22px;color:#9a917f;}
+  .cover,.poster,.wb{align-items:center;text-align:center;}
+  .cover h2,.poster h2,.poster p{margin-left:auto;margin-right:auto;}
+  .wb .cols{align-self:stretch;text-align:left;}
+  .journey{text-align:left;}
+  /* chapter title cards */
+  .cover .num{font:700 230px/0.9 Fredoka,sans-serif;color:var(--c);}
+  .cover .verb{font:600 40px/1 Fredoka;letter-spacing:.14em;color:var(--c);margin-top:10px;}
+  .cover h2{font-size:84px;margin-top:26px;}
+  .cover .paper{font-size:30px;color:#6f6759;max-width:1250px;line-height:1.35;}
+  .cover .who{margin-top:34px;font:500 28px Fredoka;color:#b0a691;}
+  /* intro */
+  .poster{background:#FFF4D6;}
+  .journey{display:grid;grid-template-columns:110px 330px 1fr;row-gap:26px;align-items:baseline;margin-top:20px;}
+  .journey .n{font:700 64px/1 Fredoka;}
+  .journey .v{font:600 36px/1 Fredoka;letter-spacing:.08em;}
+  .journey .q{font-size:32px;line-height:1.3;}
+  .journey .q small{display:block;font-size:24px;color:#9a917f;}
+  /* whiteboard frames */
+  .wb{background:#fff;font-family:Caveat,cursive;}
+  .wb::before{display:none;}
+  .wb h2{font:700 92px/1 Caveat,cursive;color:var(--ink);}
+  .cols{display:grid;grid-template-columns:repeat(4,1fr);gap:34px;margin-top:20px;}
+  .col{border-top:10px solid;padding-top:18px;font-family:Nunito;}
+  .col .v{font:700 54px/1 Caveat,cursive;}
+  .col .q{font-size:26px;line-height:1.3;margin:12px 0;}
+  .col .m{font-size:22px;color:#6f6759;line-height:1.35;}
+  .col .m b{display:block;color:var(--ink);font-size:20px;letter-spacing:.06em;margin-top:10px;}
+  .closing blockquote{font:500 52px/1.25 Caveat,cursive;margin:40px 0 50px;max-width:1300px;}
+  .closing .motto{font:600 50px/1.2 Fredoka;color:var(--c5);}
+
+  /* ---------- overlays (outside the camera) ---------- */
+  .overlay{position:absolute;opacity:0;pointer-events:none;transition:opacity .6s ease, transform .6s ease;}
+  .overlay.on{opacity:1;}
+  #titleCard{left:50%;top:50%;transform:translate(-50%,-46%);width:1200px;padding:64px 72px;box-sizing:border-box;text-align:center;
+    background:rgba(255,253,248,.96);border-radius:36px;box-shadow:0 30px 80px rgba(46,42,59,.28);border:4px solid var(--ink);}
+  #titleCard.on{transform:translate(-50%,-50%);}
+  #titleCard .kick{font:600 22px Fredoka;letter-spacing:.16em;color:#9a917f;}
+  #titleCard h1{white-space:nowrap;font:700 92px/1 Fredoka;margin:22px 0 18px;}
+  #titleCard h1 span{color:var(--c1);}
+  #titleCard .sub{font-size:34px;margin:0 0 26px;}
+  #titleCard .dots{display:flex;gap:14px;justify-content:center;font:600 24px Fredoka;color:#6f6759;}
+  #titleCard .dots i{display:inline-block;width:16px;height:16px;border-radius:50%;margin-right:6px;vertical-align:middle;}
+  #scrim{inset:0;background:rgba(247,234,215,.5);}
+  #world{transition:filter .6s ease;}
+  #stage.titled #world{filter:blur(5px);}
+  #bubble{left:50%;bottom:22px;transform:translate(-50%,16px);width:max-content;max-width:1420px;padding:20px 40px;box-sizing:border-box;
+    background:#fff;border:4px solid var(--ink);border-radius:28px;font:500 30px/1.3 Fredoka;text-align:center;box-shadow:0 14px 0 rgba(46,42,59,.15);}
+  #bubble.on{transform:translate(-50%,0);}
+  #counter{right:20px;bottom:12px;font:500 18px Fredoka;color:rgba(46,42,59,.35);opacity:1;}
+  body.instant *{transition:none !important;}
+</style>
+</head>
+<body class="instant">
+<div id="stage">
+  <div id="world">
+
+<!-- ======================= THE OFFICE (vector illustration) ======================= -->
+<svg id="scene" viewBox="0 0 1600 900" xmlns="http://www.w3.org/2000/svg" font-family="Fredoka, sans-serif">
+  <defs>
+    <pattern id="wallDots" width="40" height="40" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="2.4" fill="#EBD8BF"/><circle cx="30" cy="30" r="2.4" fill="#EBD8BF"/>
+    </pattern>
+    <pattern id="cork" width="24" height="24" patternUnits="userSpaceOnUse">
+      <rect width="24" height="24" fill="#D9A56E"/>
+      <circle cx="5" cy="7" r="1.6" fill="#C38D55"/><circle cx="17" cy="15" r="1.3" fill="#C38D55"/><circle cx="11" cy="20" r="1" fill="#E6B987"/>
+    </pattern>
+    <!-- form sheet (centered on 0,0) -->
+    <symbol id="sheet" overflow="visible">
+      <rect x="-60" y="-40" width="120" height="80" rx="4" fill="#fff" stroke="#2E2A3B" stroke-width="3"/>
+      <rect x="-48" y="-30" width="40" height="9" rx="3" fill="#EF6F5E"/>
+      <path d="M-48 -10 H48 M-48 4 H40 M-48 18 H30" stroke="#CFC7BA" stroke-width="5" stroke-linecap="round"/>
+      <rect x="30" y="12" width="14" height="14" rx="2" fill="none" stroke="#2E2A3B" stroke-width="2.5"/>
+    </symbol>
+    <!-- sticky note -->
+    <symbol id="sticky" overflow="visible">
+      <rect x="-17" y="-17" width="34" height="34" rx="3" stroke="#2E2A3B" stroke-width="2.5"/>
+      <path d="M-10 -6 H10 M-10 2 H6" stroke="#2E2A3B" stroke-width="2.5" stroke-linecap="round" opacity=".45"/>
+    </symbol>
+    <!-- profile card -->
+    <symbol id="card" overflow="visible">
+      <rect x="-48" y="-32" width="96" height="64" rx="6" fill="#fff" stroke="#2E2A3B" stroke-width="3"/>
+      <circle cx="-26" cy="-8" r="11" fill="#F3C7A0" stroke="#2E2A3B" stroke-width="2.5"/>
+      <path d="M-40 18 Q-26 2 -12 18" fill="#9BB8E0" stroke="#2E2A3B" stroke-width="2.5"/>
+      <path d="M2 -14 H38 M2 -2 H32 M2 10 H36 M2 22 H24" stroke="#CFC7BA" stroke-width="5" stroke-linecap="round"/>
+    </symbol>
+    <!-- crumpled paper ball -->
+    <symbol id="ball" overflow="visible">
+      <circle r="17" fill="#F4F1EA" stroke="#2E2A3B" stroke-width="3"/>
+      <path d="M-9 -6 L0 2 L-4 10 M3 -11 L5 -2 L12 3" fill="none" stroke="#B8B0A2" stroke-width="2.5" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+
+  <!-- wall + floor -->
+  <rect width="1600" height="640" fill="#F7EAD7"/>
+  <rect width="1600" height="640" fill="url(#wallDots)"/>
+  <rect y="640" width="1600" height="260" fill="#D9A373"/>
+  <path d="M0 700 H1600 M0 770 H1600 M0 845 H1600" stroke="#C98F5E" stroke-width="3"/>
+  <path d="M220 640 V700 M640 700 V770 M1010 640 V700 M380 770 V845 M1180 770 V845 M820 845 V900 M1420 700 V770" stroke="#C98F5E" stroke-width="3"/>
+  <rect y="628" width="1600" height="14" fill="#EAD2B5" stroke="#2E2A3B" stroke-width="3"/>
+
+
+  <!-- whiteboard -->
+  <g stroke="#2E2A3B" stroke-width="4" stroke-linejoin="round">
+    <rect x="82" y="112" width="496" height="286" rx="12" fill="#C9CED6"/>
+    <rect x="90" y="120" width="480" height="270" rx="4" fill="#FFFFFF" stroke-width="3"/>
+    <rect x="118" y="396" width="424" height="12" rx="5" fill="#AEB4BD"/>
+    <rect x="160" y="386" width="40" height="11" rx="4" fill="#3A6EA5" stroke-width="2.5"/>
+    <rect x="212" y="386" width="40" height="11" rx="4" fill="#EF6F5E" stroke-width="2.5"/>
+    <rect x="470" y="388" width="48" height="10" rx="3" fill="#F4F1EA" stroke-width="2.5"/>
+  </g>
+  <g class="scribbles fade" font-family="Caveat, cursive" font-weight="700">
+    <text x="112" y="175" font-size="38" fill="#3A6EA5">y = β₀ + β₁x ???</text>
+    <text x="360" y="250" font-size="40" fill="#EF6F5E" transform="rotate(-8 420 240)">p &lt; 0.05 ?!</text>
+    <text x="126" y="300" font-size="34" fill="#2A9D8F" transform="rotate(6 170 290)">odds??</text>
+    <text x="300" y="356" font-size="30" fill="#2E2A3B">cause or correlation…</text>
+    <path d="M250 195 C300 230 270 270 330 285" fill="none" stroke="#3A6EA5" stroke-width="4" stroke-linecap="round"/>
+    <path d="M322 276 L332 287 L318 291" fill="none" stroke="#3A6EA5" stroke-width="4" stroke-linecap="round"/>
+    <ellipse cx="470" cy="165" rx="62" ry="26" fill="none" stroke="#E09F2F" stroke-width="4" transform="rotate(-6 470 165)"/>
+    <text x="432" y="176" font-size="30" fill="#E09F2F">why?</text>
+    <path d="M110 330 L170 318 M200 222 l20 18 m0 -18 l-20 18" stroke="#2E2A3B" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <g class="tidyOnly fade" font-family="Caveat, cursive" font-weight="700" font-size="44">
+    <text x="330" y="195" text-anchor="middle" fill="#EF6F5E">Observe → <tspan fill="#2A9D8F">Experiment</tspan> →</text>
+    <text x="330" y="262" text-anchor="middle" fill="#E09F2F">Disentangle → <tspan fill="#8E7CC3">Differentiate</tspan></text>
+    <text x="330" y="335" text-anchor="middle" fill="#3A6EA5" font-size="38">better questions ✓</text>
+  </g>
+
+  <!-- poster: the guiding question -->
+  <g transform="rotate(-2 800 238)" stroke="#2E2A3B" stroke-width="4">
+    <rect x="662" y="140" width="276" height="196" rx="6" fill="#FFF4D6"/>
+    <text x="800" y="268" text-anchor="middle" font-size="120" font-weight="700" fill="#EF6F5E" stroke="none">?</text>
+    <text x="800" y="312" text-anchor="middle" font-size="19" font-weight="600" fill="#2E2A3B" stroke="none" letter-spacing="2">WHAT DRIVES DECISIONS?</text>
+    <circle cx="800" cy="150" r="9" fill="#EF6F5E" stroke-width="3"/>
+  </g>
+
+  <!-- corkboard -->
+  <g stroke="#2E2A3B" stroke-width="4">
+    <rect x="1030" y="100" width="480" height="300" rx="10" fill="#8B5A33"/>
+    <rect x="1044" y="114" width="452" height="272" rx="4" fill="url(#cork)" stroke-width="3"/>
+  </g>
+  <g class="strings fade" stroke="#D7263D" stroke-width="3.5" fill="none" stroke-linecap="round">
+    <path d="M1112 140 L1302 258 L1440 312"/><path d="M1262 128 L1150 296 L1428 182"/>
+    <path d="M1112 140 L1440 312"/><path d="M1302 258 L1262 128"/><path d="M1150 296 L1440 312"/>
+  </g>
+  <g class="tidyOnly fade" font-size="26" font-weight="700" fill="#2E2A3B" text-anchor="middle">
+    <text x="1270" y="174">vs</text><text x="1270" y="259">vs</text><text x="1270" y="344">vs</text>
+  </g>
+  <g>
+    <g class="mv k1"><use href="#card"/><circle cy="-30" r="6" fill="#D7263D" stroke="#2E2A3B" stroke-width="2"/></g>
+    <g class="mv k2"><use href="#card"/><circle cy="-30" r="6" fill="#2A9D8F" stroke="#2E2A3B" stroke-width="2"/></g>
+    <g class="mv k3"><use href="#card"/><circle cy="-30" r="6" fill="#E09F2F" stroke="#2E2A3B" stroke-width="2"/></g>
+    <g class="mv k4"><use href="#card"/><circle cy="-30" r="6" fill="#8E7CC3" stroke="#2E2A3B" stroke-width="2"/></g>
+    <g class="mv k5"><use href="#card"/><circle cy="-30" r="6" fill="#D7263D" stroke="#2E2A3B" stroke-width="2"/></g>
+    <g class="mv k6"><use href="#card"/><circle cy="-30" r="6" fill="#3A6EA5" stroke="#2E2A3B" stroke-width="2"/></g>
+  </g>
+
+  <!-- desk -->
+  <g stroke="#2E2A3B" stroke-width="4" stroke-linejoin="round">
+    <rect x="112" y="618" width="262" height="214" rx="6" fill="#C98552"/>
+    <path d="M112 688 H374 M112 760 H374" stroke-width="3.5"/>
+    <rect x="218" y="646" width="50" height="12" rx="6" fill="#F4D7B5" stroke-width="3"/>
+    <rect x="218" y="718" width="50" height="12" rx="6" fill="#F4D7B5" stroke-width="3"/>
+    <rect x="218" y="790" width="50" height="12" rx="6" fill="#F4D7B5" stroke-width="3"/>
+    <rect x="1462" y="618" width="26" height="214" rx="4" fill="#A8683F"/>
+    <rect x="82" y="596" width="1436" height="24" rx="6" fill="#B5713F"/>
+  </g>
+
+  <!-- chapter tags hanging under the desk / board -->
+  <g font-size="17" font-weight="600" letter-spacing="1.5" text-anchor="middle" stroke="#2E2A3B" stroke-width="2.5">
+    <g transform="rotate(-3 411 640)"><rect x="336" y="626" width="150" height="32" rx="6" fill="#EF6F5E"/><text x="411" y="648" fill="#fff" stroke="none">01 OBSERVE</text></g>
+    <g transform="rotate(2 910 640)"><rect x="825" y="626" width="170" height="32" rx="6" fill="#2A9D8F"/><text x="910" y="648" fill="#fff" stroke="none">02 EXPERIMENT</text></g>
+    <g transform="rotate(-2 1270 398)"><rect x="1180" y="384" width="180" height="32" rx="6" fill="#E09F2F"/><text x="1270" y="406" fill="#fff" stroke="none">03 DISENTANGLE</text></g>
+    <g transform="rotate(3 1290 640)"><rect x="1192" y="626" width="196" height="32" rx="6" fill="#8E7CC3"/><text x="1290" y="648" fill="#fff" stroke="none">04 DIFFERENTIATE</text></g>
+  </g>
+
+  <!-- 01 inbox tray + forms -->
+  <g>
+    <g class="mv p6"><use href="#sheet"/></g>
+    <g class="mv p7"><use href="#sheet"/></g>
+    <g class="mv p8"><use href="#sheet"/></g>
+    <g class="mv p5"><use href="#sheet"/></g>
+    <g class="mv p4"><use href="#sheet"/></g>
+    <g class="mv p3"><use href="#sheet"/></g>
+    <g class="mv p2"><use href="#sheet"/></g>
+    <g class="mv p1"><use href="#sheet"/></g>
+    <path d="M336 556 H554 L540 597 H350 Z" fill="#7C8DB5" stroke="#2E2A3B" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M372 568 H518" stroke="#5F6F96" stroke-width="4" stroke-linecap="round"/>
+  </g>
+
+  <!-- mug -->
+  <g stroke="#2E2A3B" stroke-width="4" stroke-linejoin="round">
+    <path d="M640 566 q24 0 24 14 q0 14 -24 14" fill="none"/>
+    <rect x="596" y="556" width="46" height="41" rx="6" fill="#EF6F5E"/>
+    <path d="M606 540 q-6 -10 0 -18 M622 544 q-6 -12 0 -22" fill="none" stroke="#B8B0A2" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- 02 monitor -->
+  <g stroke="#2E2A3B" stroke-width="4" stroke-linejoin="round">
+    <rect x="896" y="566" width="28" height="24" fill="#6B6680"/>
+    <rect x="848" y="588" width="124" height="10" rx="4" fill="#6B6680"/>
+    <rect x="770" y="394" width="280" height="174" rx="14" fill="#2E2A3B"/>
+    <rect x="790" y="412" width="240" height="135" rx="3" fill="#CFEFEA" stroke-width="0"/>
+    <g stroke-width="2.5">
+      <rect x="806" y="428" width="98" height="104" rx="5" fill="#fff"/>
+      <rect x="806" y="428" width="98" height="18" rx="5" fill="#2A9D8F"/>
+      <path d="M816 462 H892 M816 476 H884 M816 490 H892 M816 504 H870" stroke="#CFC7BA" stroke-width="5" stroke-linecap="round"/>
+      <rect x="916" y="428" width="98" height="104" rx="5" fill="#fff"/>
+      <rect x="916" y="428" width="98" height="18" rx="5" fill="#2A9D8F"/>
+      <path d="M926 462 H1002 M926 476 H994 M926 490 H1002 M926 504 H980" stroke="#CFC7BA" stroke-width="5" stroke-linecap="round"/>
+    </g>
+  </g>
+  <g class="alerts fade" stroke="#2E2A3B" stroke-width="2.5" font-size="18" font-weight="700" text-anchor="middle">
+    <circle cx="900" cy="430" r="13" fill="#EF6F5E"/><text x="900" y="436" fill="#fff" stroke="none">!</text>
+    <circle cx="1010" cy="430" r="13" fill="#EF6F5E"/><text x="1010" y="436" fill="#fff" stroke="none">!</text>
+    <circle cx="960" cy="528" r="13" fill="#E09F2F"/><text x="960" y="534" fill="#fff" stroke="none">3</text>
+  </g>
+  <g>
+    <g class="mv n1" fill="#FFE27A"><use href="#sticky"/></g>
+    <g class="mv n2" fill="#FFB3C1"><use href="#sticky"/></g>
+    <g class="mv n3" fill="#B5E8C8"><use href="#sticky"/></g>
+    <g class="mv n4" fill="#BFD7FF"><use href="#sticky"/></g>
+  </g>
+
+
+  <!-- 04 test tube rack -->
+  <g stroke="#2E2A3B" stroke-width="4" stroke-linejoin="round">
+    <ellipse class="puddle fade" cx="1478" cy="598" rx="44" ry="7" fill="#8E7CC3" opacity=".75" stroke-width="2.5"/>
+    <rect x="1170" y="516" width="236" height="12" rx="4" fill="#B9AEDD"/>
+    <rect x="1176" y="528" width="12" height="44" fill="#B9AEDD" stroke-width="3"/>
+    <rect x="1388" y="528" width="12" height="44" fill="#B9AEDD" stroke-width="3"/>
+  </g>
+  <g stroke="#2E2A3B" stroke-width="3.5" stroke-linejoin="round">
+    <g class="mv t1"><path d="M-10 -12 V40 A10 10 0 0 0 10 40 V-12 Z" fill="#EF6F5E" stroke="none"/><path d="M-13 -56 V40 A13 13 0 0 0 13 40 V-56" fill="rgba(255,255,255,.35)"/></g>
+    <g class="mv t2"><path d="M-10 8 V40 A10 10 0 0 0 10 40 V8 Z" fill="#2A9D8F" stroke="none"/><path d="M-13 -56 V40 A13 13 0 0 0 13 40 V-56" fill="rgba(255,255,255,.35)"/></g>
+    <g class="mv t3"><path d="M-10 -34 V40 A10 10 0 0 0 10 40 V-34 Z" fill="#E09F2F" stroke="none"/><path d="M-13 -56 V40 A13 13 0 0 0 13 40 V-56" fill="rgba(255,255,255,.35)"/></g>
+    <g class="mv t4"><path d="M-10 18 V40 A10 10 0 0 0 10 40 V18 Z" fill="#8E7CC3" stroke="none"/><path d="M-13 -56 V40 A13 13 0 0 0 13 40 V-56" fill="rgba(255,255,255,.35)"/></g>
+    <g class="mv t5"><path d="M-10 -2 V40 A10 10 0 0 0 10 40 V-2 Z" fill="#5BA36B" stroke="none"/><path d="M-13 -56 V40 A13 13 0 0 0 13 40 V-56" fill="rgba(255,255,255,.35)"/></g>
+  </g>
+  <g stroke="#2E2A3B" stroke-width="4"><rect x="1166" y="568" width="244" height="30" rx="6" fill="#8E7CC3"/></g>
+
+</svg>
+
+<!-- ======================= SLIDES (frames placed on objects) ======================= -->
+<!-- data-x / data-y / data-w = where the slide sits in the office (16:9). data-ch = chapter. -->
+
+<!-- INTRO · on the poster -->
+<section class="frame poster" id="intro-1" data-ch="0" data-x="680" data-y="170.5" data-w="240">
+  <span class="chip">THE GUIDING QUESTION</span>
+  <h2>How can we use data to understand what drives decisions in public policy?</h2>
+  <p>The thread: <b>unequal access and treatment</b>. Who applies for benefits, who gets a response from public officials, whom citizens are willing to accept, and whom bureaucrats prefer to help.</p>
+</section>
+<section class="frame poster" id="intro-2" data-ch="0" data-x="944" data-y="170.5" data-w="240">
+  <span class="chip">THE JOURNEY</span>
+  <div class="journey">
+    <div class="n" style="color:var(--c1)">01</div><div class="v" style="color:var(--c1)">OBSERVE</div><div class="q">Can we identify a relationship?<small>Laín &amp; Julià</small></div>
+    <div class="n" style="color:var(--c2)">02</div><div class="v" style="color:var(--c2)">EXPERIMENT</div><div class="q">Can we establish causality?<small>Carnes &amp; Holbein</small></div>
+    <div class="n" style="color:var(--c3)">03</div><div class="v" style="color:var(--c3)">DISENTANGLE</div><div class="q">Can we isolate multiple effects?<small>Bansak et al.</small></div>
+    <div class="n" style="color:var(--c4)">04</div><div class="v" style="color:var(--c4)">DIFFERENTIATE</div><div class="q">Does everyone respond in the same way?<small>Gómez Díaz et al.</small></div>
+  </div>
+</section>
+
+<!-- CHAPTER 01 · inbox tray -->
+<section class="frame cover" id="c1-0" data-ch="1" data-x="345" data-y="473.75" data-w="200">
+  <div class="num">01</div><div class="verb">OBSERVE</div>
+  <h2>Can we identify a relationship?</h2>
+  <div class="paper">Laín &amp; Julià (2024) · Why Do Poor People Not Take up Benefits? Evidence from Barcelona’s B-MINCOME Experiment</div>
+  <div class="who">Presented by [name]</div>
+</section>
+<section class="frame" id="c1-1" data-ch="1" data-x="565" data-y="473.75" data-w="200">
+  <span class="chip">01 · OBSERVE</span><h2>The missing beneficiaries</h2>
+  <div class="todo"><span class="tag">TO FILL · TEAM DOC</span><br>The problem: a benefit can exist without reaching everyone eligible. <b>Why do some eligible households apply while others do not?</b></div>
+  <div class="cite">Laín &amp; Julià (2024)</div>
+</section>
+<section class="frame" id="c1-2" data-ch="1" data-x="785" data-y="473.75" data-w="200">
+  <span class="chip">01 · OBSERVE</span><h2>What predicts an application?</h2>
+  <div class="todo"><span class="tag">TO FILL · TEAM DOC</span><br>Outcome: <b>applies (yes / no)</b>. Explanatory variables: individual &amp; household traits, neighbourhood, communication. Why a binary outcome → <b>logistic regression</b>.</div>
+  <div class="cite">Laín &amp; Julià (2024)</div>
+</section>
+<section class="frame" id="c1-3" data-ch="1" data-x="1005" data-y="473.75" data-w="200">
+  <span class="chip">01 · OBSERVE</span><h2>Reading a logistic regression table</h2>
+  <div class="todo"><span class="tag">TO FILL · TEAM DOC</span><br><b>Table 2</b> from the paper goes here. Odds, odds ratios, controls, significance. An OR above 1 = higher odds vs. the reference, not an equal rise in probability.</div>
+  <div class="cite">Laín &amp; Julià (2024), Table 2</div>
+</section>
+<section class="frame" id="c1-4" data-ch="1" data-x="1225" data-y="473.75" data-w="200">
+  <span class="chip">01 · OBSERVE</span><h2>What the evidence tells us</h2>
+  <div class="todo"><span class="tag">TO FILL · TEAM DOC</span><br>Mixed associations with individual traits; administration &amp; communication matter. <b>Limit:</b> associations ≠ causal effects.</div>
+  <div class="cite">Laín &amp; Julià (2024)</div>
+</section>
+
+<!-- CHAPTER 02 · computer screen -->
+<section class="frame cover" id="c2-0" data-ch="2" data-x="790" data-y="412" data-w="240">
+  <div class="num">02</div><div class="verb">EXPERIMENT</div>
+  <h2>Can we establish causality?</h2>
+  <div class="paper">Carnes &amp; Holbein (2019) · Do Public Officials Exhibit Social Class Biases When They Handle Casework? Evidence from Multiple Correspondence Experiments</div>
+  <div class="who">Presented by [name]</div>
+</section>
+<section class="frame" id="c2-1" data-ch="2" data-x="1054" data-y="412" data-w="240">
+  <span class="chip">02 · EXPERIMENT</span><h2>Two emails, one difference</h2>
+  <div class="todo"><span class="tag">TO FILL · TEAM DOC</span><br>Two illustrative emails, same request, different occupation: <b>dishwasher vs. HR professional</b>.</div>
+  <div class="cite">Carnes &amp; Holbein (2019)</div>
+</section>
+<section class="frame" id="c2-2" data-ch="2" data-x="1318" data-y="412" data-w="240">
+  <span class="chip">02 · EXPERIMENT</span><h2>Random assignment</h2>
+  <div class="todo"><span class="tag">TO FILL · TEAM DOC</span><br>Why randomly assigning the class signal <b>isolates its effect</b>. Four experiments: legislators, school principals, mayors.</div>
+  <div class="cite">Carnes &amp; Holbein (2019)</div>
+</section>
+<section class="frame" id="c2-3" data-ch="2" data-x="1582" data-y="412" data-w="240">
+  <span class="chip">02 · EXPERIMENT</span><h2>Comparing response rates</h2>
+  <div class="todo"><span class="tag">TO FILL · TEAM DOC</span><br><b>Figure 1</b> from the paper goes here. Differences in means, confidence intervals.</div>
+  <div class="cite">Carnes &amp; Holbein (2019), Figure 1</div>
+</section>
+<section class="frame" id="c2-4" data-ch="2" data-x="1846" data-y="412" data-w="240">
+  <span class="chip">02 · EXPERIMENT</span><h2>Why a null result matters</h2>
+  <div class="todo"><span class="tag">TO FILL · TEAM DOC</span><br>No evidence of class bias. <b>Limit:</b> not significant ≠ proof of no effect; precision matters; only these signals &amp; routine requests.</div>
+  <div class="cite">Carnes &amp; Holbein (2019)</div>
+</section>
+
+<!-- CHAPTER 03 · corkboard -->
+<section class="frame cover" id="c3-0" data-ch="3" data-x="1070" data-y="137.5" data-w="400">
+  <div class="num">03</div><div class="verb">DISENTANGLE</div>
+  <h2>Can we isolate multiple effects?</h2>
+  <div class="paper">Bansak, Hainmueller &amp; Hangartner (2016) · How Economic, Humanitarian, and Religious Concerns Shape European Attitudes toward Asylum Seekers</div>
+  <div class="who">Presented by [name]</div>
+</section>
+<section class="frame" id="c3-1" data-ch="3" data-x="1510" data-y="137.5" data-w="400">
+  <span class="chip">03 · DISENTANGLE</span><h2>Which profile would you choose?</h2>
+  <div class="todo"><span class="tag">TO FILL · TEAM DOC</span><br>Interactive opening: two <b>illustrative</b> asylum-seeker profiles (labelled as not the original stimuli). Audience votes.</div>
+  <div class="cite">Bansak et al. (2016)</div>
+</section>
+<section class="frame" id="c3-2" data-ch="3" data-x="1950" data-y="137.5" data-w="400">
+  <span class="chip">03 · DISENTANGLE</span><h2>Randomizing many attributes at once</h2>
+  <div class="todo"><span class="tag">TO FILL · TEAM DOC</span><br>18,000 voters · 15 countries · 180,000 profiles · 9 attributes. Why random variation across attributes lets us estimate <b>each one’s average effect</b>.</div>
+  <div class="cite">Bansak et al. (2016)</div>
+</section>
+<section class="frame" id="c3-3" data-ch="3" data-x="2390" data-y="137.5" data-w="400">
+  <span class="chip">03 · DISENTANGLE</span><h2>Reading AMCEs</h2>
+  <div class="todo"><span class="tag">TO FILL · TEAM DOC</span><br><b>Figure 2</b> from the paper goes here. Reference categories, confidence intervals, effects in percentage points.</div>
+  <div class="cite">Bansak et al. (2016), Figure 2</div>
+</section>
+<section class="frame" id="c3-4" data-ch="3" data-x="2830" data-y="137.5" data-w="400">
+  <span class="chip">03 · DISENTANGLE</span><h2>What shapes acceptance</h2>
+  <div class="todo"><span class="tag">TO FILL · TEAM DOC</span><br>Economic contribution, humanitarian deservingness, religious bias. <b>Limit:</b> stated choices, not actual admissions.</div>
+  <div class="cite">Bansak et al. (2016)</div>
+</section>
+
+<!-- CHAPTER 04 · test tubes -->
+<section class="frame cover" id="c4-0" data-ch="4" data-x="1180" data-y="463.125" data-w="220">
+  <div class="num">04</div><div class="verb">DIFFERENTIATE</div>
+  <h2>Does everyone respond in the same way?</h2>
+  <div class="paper">Gómez Díaz et al. (2026) · Identity- versus Effort-based Bureaucratic Discrimination among Mobile European Union Citizens</div>
+  <div class="who">Presented by [name]</div>
+</section>
+<section class="frame" id="c4-1" data-ch="4" data-x="1422" data-y="463.125" data-w="220">
+  <span class="chip">04 · DIFFERENTIATE</span><h2>Same method, new question</h2>
+  <div class="todo"><span class="tag">TO FILL · TEAM DOC</span><br>Conjoint again (already introduced in 03, no need to redefine). Identity-based vs. <b>effort-based</b> discrimination.</div>
+  <div class="cite">Gómez Díaz et al. (2026)</div>
+</section>
+<section class="frame" id="c4-2" data-ch="4" data-x="1664" data-y="463.125" data-w="220">
+  <span class="chip">04 · DIFFERENTIATE</span><h2>What averages hide</h2>
+  <div class="todo"><span class="tag">TO FILL · TEAM DOC</span><br>Hierarchical Bayes, intuitively: estimate <b>each person’s preferences</b> using their choices plus the wider sample.</div>
+  <div class="cite">Gómez Díaz et al. (2026)</div>
+</section>
+<section class="frame" id="c4-3" data-ch="4" data-x="1906" data-y="463.125" data-w="220">
+  <span class="chip">04 · DIFFERENTIATE</span><h2>Individual preference distributions</h2>
+  <div class="todo"><span class="tag">TO FILL · TEAM DOC</span><br><b>Figure 1</b> from the paper goes here. On average French &gt; Bulgarian profiles, but strength and even direction vary.</div>
+  <div class="cite">Gómez Díaz et al. (2026), Figure 1</div>
+</section>
+<section class="frame" id="c4-4" data-ch="4" data-x="2148" data-y="463.125" data-w="220">
+  <span class="chip">04 · DIFFERENTIATE</span><h2>What explains heterogeneity?</h2>
+  <div class="todo"><span class="tag">TO FILL · TEAM DOC</span><br><b>Table 2</b>: right-wing ideology ↔ stronger nationality preference. <b>Limit:</b> randomized effects vs. observational associations.</div>
+  <div class="cite">Gómez Díaz et al. (2026), Table 2</div>
+</section>
+
+<!-- 05 · whiteboard -->
+<section class="frame wb" id="wb-1" data-ch="5" data-x="90" data-y="120" data-w="480">
+  <h2>Four papers, one journey</h2>
+  <div class="cols">
+    <div class="col" style="border-color:var(--c1)"><div class="v" style="color:var(--c1)">Observe</div><div class="q">Can we identify a relationship?</div><div class="m"><b>METHOD</b>Logistic regression<b>PAPER</b>Laín &amp; Julià</div></div>
+    <div class="col" style="border-color:var(--c2)"><div class="v" style="color:var(--c2)">Experiment</div><div class="q">Can we establish causality?</div><div class="m"><b>METHOD</b>Randomized field experiments<b>PAPER</b>Carnes &amp; Holbein</div></div>
+    <div class="col" style="border-color:var(--c3)"><div class="v" style="color:var(--c3)">Disentangle</div><div class="q">Can we isolate multiple effects?</div><div class="m"><b>METHOD</b>Conjoint experiments<b>PAPER</b>Bansak et al.</div></div>
+    <div class="col" style="border-color:var(--c4)"><div class="v" style="color:var(--c4)">Differentiate</div><div class="q">Does everyone respond in the same way?</div><div class="m"><b>METHOD</b>Individual preferences &amp; heterogeneity<b>PAPER</b>Gómez Díaz et al.</div></div>
+  </div>
+</section>
+<section class="frame wb closing" id="wb-2" data-ch="5" data-x="590" data-y="120" data-w="480">
+  <h2>So, what is regression for?</h2>
+  <blockquote>“Regression is not just about obtaining coefficients. It is about asking the right question, choosing an appropriate research design, interpreting evidence and understanding its limitations.”</blockquote>
+  <div class="motto">Better questions. Better evidence. Better public policy.</div>
+</section>
+
+  </div><!-- /world -->
+
+  <!-- overlays (fixed on screen) -->
+  <div class="overlay" id="scrim"></div>
+  <div class="overlay" id="titleCard">
+    <div class="kick">METHODS FOR POLICY ANALYSIS · GROUP PRESENTATION</div>
+    <h1>Regression <span>for Humans</span></h1>
+    <p class="sub">Understanding decisions through data</p>
+    <div class="dots">
+      <span><i style="background:var(--c1)"></i>Four papers.</span>
+      <span><i style="background:var(--c2)"></i>Four questions.</span>
+      <span><i style="background:var(--c4)"></i>One methodological journey.</span>
+    </div>
+  </div>
+  <div class="overlay" id="bubble"></div>
+  <div class="overlay" id="counter"></div>
+</div>
+
+<script>
+(function(){
+  var stage = document.getElementById('stage');
+  var world = document.getElementById('world');
+  var scene = document.getElementById('scene');
+  var bubble = document.getElementById('bubble');
+  var counter = document.getElementById('counter');
+  var W = 1600, H = 900;
+
+  // ---- place frames in the office ----
+  // every slide of a section sits on the same spot as the section's first slide,
+  // so inside a section slides just switch (like PowerPoint) and the camera only moves in the office.
+  var frames = {}, anchor = {};
+  Array.prototype.forEach.call(document.querySelectorAll('.frame'), function(el){
+    var f = { el: el, x: +el.dataset.x, y: +el.dataset.y, w: +el.dataset.w, ch: el.dataset.ch };
+    if (!anchor[f.ch]) anchor[f.ch] = f; else { f.x = anchor[f.ch].x; f.y = anchor[f.ch].y; f.w = anchor[f.ch].w; }
+    el.style.transform = 'translate(' + f.x + 'px,' + f.y + 'px) scale(' + (f.w / W) + ')';
+    frames[el.id] = f;
+  });
+
+  // ---- the path ----
+  // overview steps: tidy = chapters already tidied, say = bubble text, title = show title card
+  var OV = function(o){ o.view = 'overview'; return o; };
+  var STEPS = [
+    OV({ tidy:0, title:true }),
+    OV({ tidy:0 }),
+    'intro-1', 'intro-2',
+    OV({ tidy:0, say:'Let’s start with the pile of forms nobody sent.' }),
+    'c1-0','c1-1','c1-2','c1-3','c1-4',
+    OV({ tidy:1, say:'We have identified factors associated with a decision. But how can we know whether changing one factor actually changes the outcome?' }),
+    'c2-0','c2-1','c2-2','c2-3','c2-4',
+    OV({ tidy:2, say:'We have seen how to isolate the effect of a treatment. But real decisions often involve several characteristics at once. How can we study them simultaneously?' }),
+    'c3-0','c3-1','c3-2','c3-3','c3-4',
+    OV({ tidy:3, say:'We now know which characteristics matter on average. But do all decision-makers value these characteristics equally?' }),
+    'c4-0','c4-1','c4-2','c4-3','c4-4',
+    OV({ tidy:4, say:'An average effect can tell us what happens overall, but understanding who responds differently can be equally important for public policy.' }),
+    'wb-1','wb-2',
+    OV({ tidy:5, say:'Better questions. Better evidence. Better public policy.' })
+  ];
+  // frame steps inherit the tidy level of the last overview before them
+  var lastTidy = 0;
+  STEPS = STEPS.map(function(s){
+    if (typeof s === 'string') return { view: s, tidy: lastTidy };
+    lastTidy = s.tidy; return s;
+  });
+
+  function target(step){
+    if (step.view === 'overview') return { cx: W/2, cy: H/2, s: 1 };
+    var f = frames[step.view];
+    return { cx: f.x + f.w/2, cy: f.y + f.w*9/32, s: W / f.w };
+  }
+
+  var cam = { cx: W/2, cy: H/2, s: 1 };
+  function applyCam(c){
+    world.style.transform = 'translate(' + (W/2 - c.cx*c.s) + 'px,' + (H/2 - c.cy*c.s) + 'px) scale(' + c.s + ')';
+  }
+
+  var ease = function(t){ return t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2; };
+  var anim = null;
+
+  // one smooth leg: zooming in keeps the target sliding straight to centre,
+  // zooming out keeps the old view sliding straight away, pans get a small "breath".
+  function leg(a, b, u){
+    var la = Math.log(a.s), lb = Math.log(b.s), s = Math.exp(la + (lb - la)*u), cx, cy;
+    if (Math.abs(lb - la) < 0.05){
+      cx = a.cx + (b.cx - a.cx)*u; cy = a.cy + (b.cy - a.cy)*u;
+      s *= 1 - 0.14*Math.sin(Math.PI*u);
+    } else if (b.s > a.s){
+      cx = b.cx - (b.cx - a.cx)*a.s*(1-u)/s; cy = b.cy - (b.cy - a.cy)*a.s*(1-u)/s;
+    } else {
+      cx = a.cx - (a.cx - b.cx)*b.s*u/s;     cy = a.cy - (a.cy - b.cy)*b.s*u/s;
+    }
+    return { cx: cx, cy: cy, s: s };
+  }
+
+  function fly(to){
+    var from = { cx: cam.cx, cy: cam.cy, s: cam.s };
+    var dx = Math.abs(to.cx - from.cx), dy = Math.abs(to.cy - from.cy);
+    var both = Math.min(W/(dx*1.3 + 1), H/(dy*1.3 + 1));
+    var mid = null;
+    if (both < Math.min(from.s, to.s) * 0.85){         // long jump between zoomed spots: rise, then dive
+      mid = { cx: (from.cx + to.cx)/2, cy: (from.cy + to.cy)/2, s: Math.max(1, both) };
+    }
+    var dur = mid ? 1900 : (Math.abs(Math.log(to.s/from.s)) < 0.05 ? 900 : 1500);
+    var t0 = performance.now();
+    if (anim) cancelAnimationFrame(anim);
+    (function tick(now){
+      var t = Math.min(1, (now - t0)/dur), c;
+      if (!mid) c = leg(from, to, ease(t));
+      else c = t < .5 ? leg(from, mid, ease(t*2)) : leg(mid, to, ease((t - .5)*2));
+      cam = c; applyCam(c);
+      if (t < 1) anim = requestAnimationFrame(tick); else { cam = to; applyCam(to); anim = null; }
+    })(t0);
+  }
+
+  var cur = 0;
+  function go(i, instant){
+    i = Math.max(0, Math.min(STEPS.length - 1, i));
+    var prev = STEPS[cur];
+    cur = i;
+    var st = STEPS[i];
+    for (var k = 1; k <= 5; k++) scene.classList.toggle('done' + k, st.tidy >= k);
+    var ch = st.view === 'overview' ? null : frames[st.view].ch;
+    var prevCh = (prev && prev.view !== 'overview') ? frames[prev.view].ch : null;
+    var cut = !instant && ch !== null && ch === prevCh;          // same section → plain slide change
+    if (cut) document.body.classList.add('instant');
+    Object.keys(frames).forEach(function(id){ frames[id].el.classList.toggle('on', id === st.view); });
+    document.getElementById('titleCard').classList.toggle('on', !!st.title);
+    document.getElementById('scrim').classList.toggle('on', !!st.title);
+    stage.classList.toggle('titled', !!st.title);
+    if (st.say) bubble.textContent = st.say;
+    bubble.classList.toggle('on', !!st.say);
+    counter.textContent = (i + 1) + ' / ' + STEPS.length;
+    var to = target(st);
+    if (instant || cut){ if (anim) { cancelAnimationFrame(anim); anim = null; } cam = to; applyCam(to); } else fly(to);
+    if (cut){ void document.body.offsetWidth; document.body.classList.remove('instant'); }
+    history.replaceState(null, '', '#' + (i + 1));
+  }
+
+  function next(){ go(cur === STEPS.length - 1 ? 0 : cur + 1); }   // after the last step, loop back to the title
+
+  // ---- fit the 16:9 stage to any window ----
+  function fit(){
+    var k = Math.min(innerWidth / W, innerHeight / H);
+    stage.style.transform = 'translate(' + (innerWidth - W*k)/2 + 'px,' + (innerHeight - H*k)/2 + 'px) scale(' + k + ')';
+  }
+  addEventListener('resize', fit); fit();
+
+  // ---- controls: → / space / PageDown (clickers) = next · ← / PageUp = back · F = fullscreen ----
+  addEventListener('keydown', function(e){
+    var k = e.key;
+    if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || k === ' ' || k === 'Enter'){ e.preventDefault(); next(); }
+    else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp' || k === 'Backspace'){ e.preventDefault(); go(cur - 1); }
+    else if (k === 'Home'){ go(0); }
+    else if (k === 'End'){ go(STEPS.length - 1); }
+    else if (k === 'f' || k === 'F'){
+      if (!document.fullscreenElement) var r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(function(){}); else document.exitFullscreen();
+    }
+  });
+  addEventListener('click', function(e){ if (e.clientX < innerWidth*0.25) go(cur - 1); else next(); });
+
+  var start = parseInt((location.hash || '#1').slice(1), 10) || 1;
+  go(start - 1, true);
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ document.body.classList.remove('instant'); }); });
+})();
+</script>
+</body>
+</html>
